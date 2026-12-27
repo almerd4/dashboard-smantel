@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard TryOut UTBK - SMA Inteligensia</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .period-tab {
+            padding: 10px;
+            border-radius: 8px;
+            background: #e2e8f0;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .period-tab.active {
+            background: #2563eb;
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 p-6 max-w-4xl mx-auto">
+
+    <!-- HEADER -->
+    <header class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-2xl font-bold">
+                Dashboard TryOut UTBK - SMA Inteligensia
+            </h1>
+
+            <p id="role-badge" class="text-sm text-slate-500 mt-1">
+                Memeriksa hak akses...
+            </p>
+        </div>
+
+        <button
+            id="btn-logout"
+            class="bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-600 transition"
+        >
+            Keluar
+        </button>
+    </header>
+
+    <hr class="border-slate-200 mb-6">
+        <!-- TAB PERIODE TRYOUT -->
+    <div class="grid grid-cols-4 gap-2 mb-5">
+        <button class="period-tab active" data-period="TO-1">
+            TO-1
+        </button>
+
+        <button class="period-tab" data-period="TO-2">
+            TO-2
+        </button>
+
+        <button class="period-tab" data-period="TO-3">
+            TO-3
+        </button>
+
+        <button class="period-tab" data-period="TO-4">
+            TO-4
+        </button>
+    </div>
+
+  <p id="active-period-label"
+    class="text-sm text-slate-500 mb-4">
+      Menampilkan data TryOut 1
+  </p>
+
+
+    <!-- FORM INPUT NILAI: KHUSUS GURU -->
+    <section
+        id="teacher-input-section"
+        class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-8"
+    >
+        <h2 class="text-lg font-semibold mb-4">
+            Input Nilai Siswa Baru
+        </h2>
+
+        <div class="mb-4">
+            <label class="block text-sm font-semibold mb-1">
+                Nama Siswa
+            </label>
+
+            <input
+                type="text"
+                id="studentName"
+                placeholder="Contoh: Almer Dzaky Fayyadh"
+                class="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-semibold mb-1">
+                Skor Total UTBK
+            </label>
+
+            <input
+                type="number"
+                id="studentScore"
+                min="0"
+                step="1"
+                placeholder="Contoh: 658"
+                class="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+        </div>
+
+        <div class="mb-5">
+            <label class="block text-sm font-semibold mb-1">
+                Periode TryOut
+            </label>
+
+            <select
+                id="examPeriod"
+                class="w-full p-2.5 border border-slate-300 rounded-lg bg-white"
+            >
+                <option value="TO-1">TryOut 1 (Bulan 1)</option>
+                <option value="TO-2">TryOut 2 (Bulan 2)</option>
+                <option value="TO-3">TryOut 3 (Bulan 3)</option>
+                <option value="TO-4">TryOut 4 (Bulan 4)</option>
+            </select>
+        </div>
+
+        <button
+            id="saveScoreBtn"
+            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg transition"
+        >
+            Simpan Nilai ke Database
+        </button>
+        <!-- Tombol Batal Edit -->
+        <button
+            id="cancelEditBtn"
+            class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 px-5 py-2.5 rounded-lg"
+        >
+            Batal Edit
+        </button>
+        </section>
+
+
+    <!-- RIWAYAT PROGRES SISWA -->
+    <main class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+
+        <h2 class="text-lg font-semibold mb-4">
+            Rekam Jejak Progress Siswa
+        </h2>
+
+        <!-- PENCARIAN -->
+        <div class="mb-4">
+            <input
+                type="text"
+                id="searchStudent"
+                placeholder="Ketik nama siswa untuk filter progres..."
+                class="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+        </div>
+
+        <!-- RINGKASAN -->
+        <div
+            id="scoreSummary"
+            class="bg-sky-50 text-sky-800 border border-sky-200 px-4 py-3 rounded-lg mb-5 font-semibold text-sm"
+        >
+            Menghitung statistik nilai...
+        </div>
+
+        <!-- GRAFIK -->
+        <section
+            id="chartContainer"
+            class="hidden mb-6 p-4 bg-slate-50 rounded-xl border border-slate-200"
+        >
+            <h3
+                id="chartTitle"
+                class="text-sm font-bold text-slate-700 mb-3"
+            >
+                Grafik Perkembangan Skor
+            </h3>
+
+            <canvas id="progressChart"></canvas>
+        </section>
+
+        <!-- DAFTAR NILAI -->
+        <ul id="scoreList" class="divide-y divide-slate-100">
+            <li class="py-3 text-slate-500 text-sm">
+                Memuat data rekor dari server...
+            </li>
+        </ul>
+
+    </main>
+
+
+    <!-- APP JAVASCRIPT -->
+    <script src="app.js"></script>
+
+</body>
+</html>
